@@ -4,15 +4,17 @@ import {
   BarChart3,
   BellRing,
   Briefcase,
+  Loader2,
   Plus,
   Users,
 } from "lucide-react";
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { Link } from "react-router-dom";
 import AlertsTab from "./AlertsTab";
-import AnalyticsTab from "./AnalyticsTab";
 import AtsPipelineTab from "./AtsPipelineTab";
 import ManageJobsTab from "./ManageJobsTab";
+
+const AnalyticsTab = lazy(() => import("./AnalyticsTab"));
 
 const AdminDashboard = () => {
   usePageSeo({ title: "Recruiter Hub & ATS" });
@@ -66,7 +68,17 @@ const AdminDashboard = () => {
           {tabBtn("alerts", "Job Alerts & Subscribers", BellRing)}
         </div>
 
-        {tab === "analytics" && <AnalyticsTab />}
+        {tab === "analytics" && (
+          <Suspense
+            fallback={
+              <div className="py-16 flex justify-center">
+                <Loader2 className="h-8 w-8 animate-spin text-[#4CAF7A]" />
+              </div>
+            }
+          >
+            <AnalyticsTab />
+          </Suspense>
+        )}
         {tab === "jobs" && <ManageJobsTab />}
         {tab === "ats" && <AtsPipelineTab />}
         {tab === "alerts" && <AlertsTab />}
