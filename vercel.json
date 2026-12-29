@@ -1,4 +1,9 @@
 {
-  "builds": [{ "src": "dist/**/*", "use": "@vercel/static" }],
-  "rewrites": [{ "source": "/(.*)", "destination": "/" }]
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
+  ]
 }

@@ -1,26 +1,30 @@
+import { resolveCategoryIcon } from "@/lib/categoryIcons";
 import { Link } from "react-router-dom";
 
-// eslint-disable-next-line react/prop-types
 const CategoryCard = ({ jobs }) => {
-  // eslint-disable-next-line react/prop-types
-  const { categoryIcon, categoryName, availablePosition } = jobs;
+  const { categoryIcon, categoryName, jobCount, availablePosition } = jobs;
+  const iconSrc = resolveCategoryIcon(categoryName, categoryIcon);
+  const displayCount = typeof jobCount === "number" ? jobCount : availablePosition;
+
   return (
-    <div className="text-start px-8 py-10 bg-[#65e7a1] rounded shadow-2xl shadow-slate-400">
-      <Link
-        to={`/${categoryName}`}
-        className="bg-[#54c388] h-16 w-16 flex justify-center items-center rounded-lg mb-10 hover:transition-all hover:scale-105"
-      >
-        <img className="h-10 w-10" src={categoryIcon} alt="job category logo" />
-      </Link>
-      <Link to={`/${categoryName}`}>
-        <h2 className="font-bold text-xl mb-2 hover:transition-all hover:scale-105">
-          {categoryName}
-        </h2>
-      </Link>
-      <p className="font-medium text-sm ">
-        Available Position: {availablePosition}
+    <Link
+      to={`/category/${encodeURIComponent(categoryName)}`}
+      className="group block text-start px-7 py-8 bg-[#65e7a1] dark:bg-emerald-950/70 dark:border dark:border-[#4CAF7A]/40 rounded-xl shadow-lg transition-transform hover:-translate-y-1"
+    >
+      <div className="bg-[#54c388] dark:bg-[#4CAF7A]/30 h-14 w-14 flex justify-center items-center rounded-lg mb-6 transition-transform group-hover:scale-105">
+        <img
+          className="h-9 w-9 object-contain"
+          src={iconSrc}
+          alt={`${categoryName} icon`}
+        />
+      </div>
+      <h3 className="font-bold text-lg mb-1.5 text-gray-900 dark:text-white">
+        {categoryName}
+      </h3>
+      <p className="font-medium text-sm text-gray-800 dark:text-emerald-200">
+        {displayCount} Open {displayCount === 1 ? "Position" : "Positions"}
       </p>
-    </div>
+    </Link>
   );
 };
 

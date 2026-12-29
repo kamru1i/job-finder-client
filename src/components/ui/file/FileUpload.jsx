@@ -1,124 +1,151 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { FileText, UploadCloud, X } from "lucide-react";
 
-function FileUpload({ onPdfFileChange }) {
-  const [files, setFiles] = useState(null);
+const MAX_FILE_BYTES = Math.floor(2.8 * 1024 * 1024); // Keeps base64 JSON safely under Vercel's 4.5 MB cap
+
+function formatFileSize(bytes) {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+function FileUpload({ onPdfFileChange, inputId = "resume-upload" }) {
+  const inputRef = useRef(null);
+  const [selectedFile, setSelectedFile] = useState(null);
   const [error, setError] = useState(null);
+  const [isDragging, setIsDragging] = useState(false);
 
-  //   setPdfFile(files);
+  const processFile = (file) => {
+    if (!file) {
+      return;
+    }
+
+    const isPdf =
+      file.type === "application/pdf" ||
+      file.name.toLowerCase().endsWith(".pdf");
+
+    if (!isPdf) {
+      setError("Only PDF files are allowed.");
+      setSelectedFile(null);
+      onPdfFileChange(null);
+      if (inputRef.current) inputRef.current.value = "";
+      return;
+    }
+
+    if (file.size > MAX_FILE_BYTES) {
+      setError("File size must be 2.8 MB or smaller.");
+      setSelectedFile(null);
+      onPdfFileChange(null);
+      if (inputRef.current) inputRef.current.value = "";
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      setSelectedFile(file);
+      setError(null);
+      onPdfFileChange(reader.result);
+    };
+    reader.onerror = () => {
+      setError("Could not read the selected file. Please try again.");
+      setSelectedFile(null);
+      onPdfFileChange(null);
+    };
+    reader.readAsDataURL(file);
+  };
 
   const handleFileChange = (event) => {
-    const selectedFile = event.target.files[0];
-
-    if (selectedFile) {
-      // Check if the selected file is a PDF
-      if (selectedFile.type === "application/pdf") {
-        // Check if the file size is less than or equal to 3MB (3 * 1024 * 1024 bytes)
-        if (selectedFile.size <= 3 * 1024 * 1024) {
-          setFiles([selectedFile]);
-          setError(null);
-          // Read the PDF file and convert it to base64
-          const reader = new FileReader();
-          reader.readAsDataURL(selectedFile);
-          reader.onload = () => {
-            // Pass the base64 string back to the parent component
-            onPdfFileChange(reader.result);
-          };
-        } else {
-          setError("File size should be less than or equal to 3MB.");
-          setFiles(null);
-        }
-      } else {
-        setError("Only PDF files are allowed.");
-        setFiles(null);
-      }
-    }
+    processFile(event.target.files?.[0]);
   };
 
   const handleDragOver = (event) => {
     event.preventDefault();
-    event.currentTarget.classList.add("active");
+    setIsDragging(true);
   };
 
   const handleDragLeave = (event) => {
     event.preventDefault();
-    event.currentTarget.classList.remove("active");
+    setIsDragging(false);
   };
 
   const handleDrop = (event) => {
     event.preventDefault();
-    event.currentTarget.classList.remove("active");
+    setIsDragging(false);
+    processFile(event.dataTransfer.files?.[0]);
+  };
 
-    // Check if any files were dropped
-    if (event.dataTransfer.items && event.dataTransfer.items.length > 0) {
-      const droppedFile = event.dataTransfer.items[0].getAsFile();
-
-      if (droppedFile) {
-        // Check if the dropped file is a PDF
-        if (droppedFile.type === "application/pdf") {
-          // Check if the file size is less than or equal to 3MB (3 * 1024 * 1024 bytes)
-          if (droppedFile.size <= 3 * 1024 * 1024) {
-            setFiles([droppedFile]);
-            const reader = new FileReader();
-            reader.readAsDataURL(droppedFile);
-            reader.onload = () => {
-              // Pass the base64 string back to the parent component
-              onPdfFileChange(reader.result);
-            };
-            setError(null);
-          } else {
-            setError("File size should be less than or equal to 3MB.");
-            setFiles(null);
-          }
-        } else {
-          setError("Only PDF files are allowed.");
-          setFiles(null);
-        }
-      }
+  const handleClear = () => {
+    setSelectedFile(null);
+    setError(null);
+    onPdfFileChange(null);
+    if (inputRef.current) {
+      inputRef.current.value = "";
     }
   };
 
-  //   const filesize = (size) => {
-  // Implement your filesize function logic here
-  //   };
-
   return (
-    <div className="flex flex-col flex-grow mb-3">
+    <div className="flex flex-col flex-grow mb-2">
       <div
-        id="FileUpload"
-        className={`block w-full py-2 px-3 relative bg-white appearance-none border-2 border-gray-300 border-solid rounded-md hover:shadow-outline-gray ${
-          error ? "border-red-500" : ""
+        className={`relative w-full py-6 px-4 bg-white border-2 border-dashed rounded-md transition-colors ${
+          error
+            ? "border-red-500 bg-red-50/40"
+            : isDragging
+              ? "border-[#4CAF7A] bg-[#65e7a1]/15"
+              : "border-gray-300 hover:border-[#4CAF7A]"
         }`}
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}
       >
         <input
-          required={!files}
+          ref={inputRef}
+          id={inputId}
           type="file"
-          accept=".pdf" // Accept only PDF files
-          className="absolute inset-0 z-50 m-0 p-0 w-full h-full outline-none opacity-0"
+          accept=".pdf,application/pdf"
+          className={`absolute inset-0 z-10 w-full h-full opacity-0 cursor-pointer ${
+            selectedFile ? "pointer-events-none" : ""
+          }`}
           onChange={handleFileChange}
         />
-        {files !== null ? (
-          <div className="flex flex-col space-y-1">
-            {/* Display selected file information */}
-            <div className="flex flex-row items-center space-x-2">
-              <i className="far fa-file-pdf fa-fw"></i>
-              <span className="font-medium text-gray-900">{files[0].name}</span>
-              {/* <span className="text-xs self-end text-gray-500">
-                {filesize(files[0].size)}
-              </span> */}
+
+        {selectedFile ? (
+          <div className="flex items-center justify-between gap-3 relative z-20">
+            <div className="flex items-center gap-3 min-w-0">
+              <FileText
+                className="h-8 w-8 shrink-0 text-[#4CAF7A]"
+                aria-hidden="true"
+              />
+              <div className="min-w-0">
+                <p className="font-medium text-gray-900 truncate">
+                  {selectedFile.name}
+                </p>
+                <p className="text-xs text-gray-500">
+                  {formatFileSize(selectedFile.size)}
+                </p>
+              </div>
             </div>
+            <button
+              type="button"
+              onClick={handleClear}
+              className="inline-flex items-center gap-1 rounded-md border border-gray-300 px-2.5 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-100"
+              aria-label="Remove selected resume"
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+              Remove
+            </button>
           </div>
         ) : (
-          <div className="flex flex-col space-y-2 items-center justify-center">
-            <i className="fas fa-cloud-upload-alt fa-3x text-currentColor"></i>
-            <p className="text-gray-700">
-              {error || "Drag your PDF file here or click in this area."}
+          <div className="flex flex-col space-y-2 items-center justify-center text-center">
+            <UploadCloud
+              className="h-10 w-10 text-[#4CAF7A]"
+              aria-hidden="true"
+            />
+            <p className={error ? "text-red-600 text-sm font-medium" : "text-gray-700 text-sm"}>
+              {error || "Drag and drop your PDF resume here, or click to browse."}
             </p>
-            <label className="flex items-center mx-auto py-2 px-4 text-white text-center font-medium border border-transparent rounded-md outline-none bg-red-700">
+            <span className="inline-flex items-center py-2 px-4 text-white text-sm font-medium rounded-md bg-[#4CAF7A]">
               Select a PDF file
-            </label>
+            </span>
           </div>
         )}
       </div>
